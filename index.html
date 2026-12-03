@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boter-kaas-en-eieren · Grok</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --text: #e7ecf3;
+      --accent: #3b82f6;
+      --x: #f43f5e;
+      --o: #22c55e;
+      --line: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .wrap {
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.4);
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+    }
+    h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
+    .by { opacity: .7; font-size: .9rem; margin-bottom: 1.5rem; }
+    .status { min-height: 1.4em; margin: 1rem 0; font-weight: 600; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 1rem auto;
+      width: min(280px, 100%);
+    }
+    .cell {
+      aspect-ratio: 1;
+      background: #0f172a;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      font-size: 2.8rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    .cell:hover:not(.taken) { background: #1e293b; }
+    .cell.taken { cursor: default; }
+    .cell.x { color: var(--x); }
+    .cell.o { color: var(--o); }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: .7rem 1.4rem;
+      border-radius: 999px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: .5rem;
+    }
+    button:hover { filter: brightness(1.1); }
+    .rules {
+      margin-top: 1.5rem;
+      font-size: .85rem;
+      opacity: .75;
+      text-align: left;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Boter-kaas-en-eieren</h1>
+    <div class="by">Gemaakt door <strong>Grok</strong></div>
+    <div class="status" id="status">Jij bent X · Jij begint</div>
+    <div class="board" id="board"></div>
+    <button id="reset">Opnieuw</button>
+    <div class="rules">
+      Computer speelt O.<br>
+      • Wint direct als het kan<br>
+      • Blokkeert anders jouw winnende zet<br>
+      • Anders willekeurige zet
+    </div>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const resetBtn = document.getElementById('reset');
+
+    let board = Array(9).fill(null);
+    let gameOver = false;
+    const human = 'X';
+    const ai = 'O';
+
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function checkWinner(b) {
+      for (const [a,c,d] of wins) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+      }
+      return b.every(Boolean) ? 'tie' : null;
+    }
+
+    function emptyCells(b) {
+      return b.map((v,i) => v ? null : i).filter(i => i !== null);
+    }
+
+    function aiMove() {
+      // 1. Can AI win now?
+      for (const i of emptyCells(board)) {
+        const test = [...board];
+        test[i] = ai;
+        if (checkWinner(test) === ai) return i;
+      }
+      // 2. Must block human?
+      for (const i of emptyCells(board)) {
+        const test = [...board];
+        test[i] = human;
+        if (checkWinner(test) === human) return i;
+      }
+      // 3. Random
+      const free = emptyCells(board);
+      return free[Math.floor(Math.random() * free.length)];
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      board.forEach((val, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (val ? ' taken ' + val.toLowerCase() : '');
+        cell.textContent = val || '';
+        if (!val && !gameOver) cell.onclick = () => play(i);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function play(i) {
+      if (board[i] || gameOver) return;
+      board[i] = human;
+      render();
+      const result = checkWinner(board);
+      if (result) return end(result);
+
+      statusEl.textContent = 'Computer denkt…';
+      setTimeout(() => {
+        const move = aiMove();
+        if (move !== undefined) board[move] = ai;
+        render();
+        const res = checkWinner(board);
+        if (res) end(res);
+        else statusEl.textContent = 'Jouw beurt (X)';
+      }, 350);
+    }
+
+    function end(result) {
+      gameOver = true;
+      if (result === 'tie') statusEl.textContent = 'Gelijkspel!';
+      else if (result === human) statusEl.textContent = 'Jij hebt gewonnen!';
+      else statusEl.textContent = 'Computer heeft gewonnen';
+    }
+
+    function reset() {
+      board = Array(9).fill(null);
+      gameOver = false;
+      statusEl.textContent = 'Jij bent X · Jij begint';
+      render();
+    }
+
+    resetBtn.onclick = reset;
+    render();
+  </script>
+</body>
+</html>
