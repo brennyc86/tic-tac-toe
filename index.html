@@ -6,13 +6,13 @@
   <title>Boter-kaas-en-eieren · Grok</title>
   <style>
     :root {
-      --bg: #0f1419;
-      --card: #1a2332;
-      --text: #e7ecf3;
-      --accent: #3b82f6;
-      --x: #f43f5e;
-      --o: #22c55e;
-      --line: #334155;
+      --bg: #0f2419;
+      --card: #17332a;
+      --text: #f5f0e6;
+      --accent: #d8c48e;
+      --x: #e8d5a3;
+      --o: #8fbc8f;
+      --line: #2a4a3e;
     }
     * { box-sizing: border-box; }
     body {
@@ -33,7 +33,7 @@
       max-width: 420px;
       width: 90%;
     }
-    h1 { margin: 0 0 .5rem; font-size: 1.6rem; }
+    h1 { margin: 0 0 .5rem; font-size: 1.6rem; color: var(--accent); }
     .by { opacity: .7; font-size: .9rem; margin-bottom: 1.5rem; }
     .status { min-height: 1.4em; margin: 1rem 0; font-weight: 600; }
     .board {
@@ -45,7 +45,7 @@
     }
     .cell {
       aspect-ratio: 1;
-      background: #0f172a;
+      background: #0f2419;
       border: 2px solid var(--line);
       border-radius: 10px;
       font-size: 2.8rem;
@@ -55,13 +55,13 @@
       cursor: pointer;
       transition: background .15s, transform .1s;
     }
-    .cell:hover:not(.taken) { background: #1e293b; }
+    .cell:hover:not(.taken) { background: #1a3d32; }
     .cell.taken { cursor: default; }
     .cell.x { color: var(--x); }
     .cell.o { color: var(--o); }
     button {
       background: var(--accent);
-      color: white;
+      color: #0f2419;
       border: none;
       padding: .7rem 1.4rem;
       border-radius: 999px;
@@ -83,14 +83,15 @@
   <div class="wrap">
     <h1>Boter-kaas-en-eieren</h1>
     <div class="by">Gemaakt door <strong>Grok</strong></div>
-    <div class="status" id="status">Jij bent X · Jij begint</div>
+    <div class="status" id="status">Laden…</div>
     <div class="board" id="board"></div>
     <button id="reset">Opnieuw</button>
     <div class="rules">
       Computer speelt O.<br>
       • Wint direct als het kan<br>
       • Blokkeert anders jouw winnende zet<br>
-      • Anders willekeurige zet
+      • Anders willekeurige zet<br>
+      • Beginner is willekeurig
     </div>
   </div>
 
@@ -101,6 +102,7 @@
 
     let board = Array(9).fill(null);
     let gameOver = false;
+    let humanStarts = true;
     const human = 'X';
     const ai = 'O';
 
@@ -122,19 +124,16 @@
     }
 
     function aiMove() {
-      // 1. Can AI win now?
       for (const i of emptyCells(board)) {
         const test = [...board];
         test[i] = ai;
         if (checkWinner(test) === ai) return i;
       }
-      // 2. Must block human?
       for (const i of emptyCells(board)) {
         const test = [...board];
         test[i] = human;
         if (checkWinner(test) === human) return i;
       }
-      // 3. Random
       const free = emptyCells(board);
       return free[Math.floor(Math.random() * free.length)];
     }
@@ -145,7 +144,7 @@
         const cell = document.createElement('div');
         cell.className = 'cell' + (val ? ' taken ' + val.toLowerCase() : '');
         cell.textContent = val || '';
-        if (!val && !gameOver) cell.onclick = () => play(i);
+        if (!val && !gameOver && (humanStarts || board.some(Boolean))) cell.onclick = () => play(i);
         boardEl.appendChild(cell);
       });
     }
@@ -178,12 +177,23 @@
     function reset() {
       board = Array(9).fill(null);
       gameOver = false;
-      statusEl.textContent = 'Jij bent X · Jij begint';
+      humanStarts = Math.random() < 0.5;
+      if (humanStarts) {
+        statusEl.textContent = 'Jij bent X · Jij begint';
+      } else {
+        statusEl.textContent = 'Computer begint…';
+        setTimeout(() => {
+          const move = aiMove();
+          if (move !== undefined) board[move] = ai;
+          render();
+          statusEl.textContent = 'Jouw beurt (X)';
+        }, 400);
+      }
       render();
     }
 
     resetBtn.onclick = reset;
-    render();
+    reset();
   </script>
 </body>
 </html>
